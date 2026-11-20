@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>FichaTime</groupId>
+  <groupId>FichaDev</groupId>
   <artifactId>FichaCustomPlaceholder</artifactId>
   <version>1.0</version>
   <packaging>jar</packaging>
@@ -78,10 +78,11 @@
           <scope>provided</scope>
       </dependency>
       <dependency>
-          <groupId>net.md-5</groupId>
-          <artifactId>bungeecord-chat</artifactId>
-          <version>1.16-R0.4</version>
-          <scope>provided</scope>
+          <groupId>com.github.retrooper</groupId>
+          <artifactId>packetevents-spigot</artifactId>
+          <version>ANY</version>
+          <scope>system</scope>
+          <systemPath>${project.basedir}/libs/packetevents-spigot.jar</systemPath>
       </dependency>
   </dependencies>
 </project>

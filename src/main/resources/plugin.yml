@@ -4,10 +4,12 @@
 #
 name: FichaCustomPlaceholder
 version: '1.0'
-main: ua.fichatime.fichacustomplaceholder.FichaCustomPlaceholder
+main: ua.fichadev.fichacustomplaceholder.FichaCustomPlaceholder
 api-version: '1.16'
 author:
   - FichaDev
   - Smail
 depend:
   - PlaceholderAPI
+softdepend:
+  - packetevents
