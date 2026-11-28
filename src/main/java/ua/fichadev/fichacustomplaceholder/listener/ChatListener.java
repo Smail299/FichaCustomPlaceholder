@@ -5,7 +5,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import ua.fichadev.fichacustomplaceholder.utils.ColorUtils;
+import ua.fichadev.fichacustomplaceholder.utils.PlaceholderGuard;
 
 public class ChatListener implements Listener {
 
@@ -13,8 +15,8 @@ public class ChatListener implements Listener {
     public void onChat(AsyncPlayerChatEvent event) {
         String message = event.getMessage();
         if (message != null && !message.isEmpty()) {
-            String parsed = PlaceholderAPI.setPlaceholders(event.getPlayer(), message);
-            event.setMessage(ColorUtils.parse(parsed));
+            PlaceholderGuard.record(message);
+            event.setMessage(ColorUtils.parse(message));
         }
 
         String format = event.getFormat();
@@ -22,5 +24,10 @@ public class ChatListener implements Listener {
             String parsedFormat = PlaceholderAPI.setPlaceholders(event.getPlayer(), format);
             event.setFormat(ColorUtils.parse(parsedFormat));
         }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onCommand(PlayerCommandPreprocessEvent event) {
+        PlaceholderGuard.record(event.getMessage());
     }
 }

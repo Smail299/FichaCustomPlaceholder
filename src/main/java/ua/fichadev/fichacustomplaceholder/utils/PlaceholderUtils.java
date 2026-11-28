@@ -16,8 +16,12 @@ public final class PlaceholderUtils {
 
     public static String apply(OfflinePlayer player, String text) {
         if (!containsPlaceholder(text)) return text;
-        String parsed = PlaceholderAPI.setPlaceholders(player, text);
-        if (parsed == null || parsed.equals(text)) return text;
+        String masked = PlaceholderGuard.mask(text);
+        if (!containsPlaceholder(masked)) return text;
+        String parsed = PlaceholderAPI.setPlaceholders(player, masked);
+        if (parsed == null) return text;
+        parsed = PlaceholderGuard.unmask(parsed);
+        if (parsed.equals(text)) return text;
         return ColorUtils.parse(parsed);
     }
 }
