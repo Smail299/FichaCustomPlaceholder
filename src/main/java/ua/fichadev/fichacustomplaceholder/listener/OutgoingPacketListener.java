@@ -16,11 +16,16 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetTitleText;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSystemChatMessage;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTitle;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextReplacementConfig;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import ua.fichadev.fichacustomplaceholder.FichaCustomPlaceholder;
 import ua.fichadev.fichacustomplaceholder.utils.PlaceholderUtils;
@@ -28,6 +33,7 @@ import ua.fichadev.fichacustomplaceholder.utils.PlaceholderUtils;
 public class OutgoingPacketListener extends PacketListenerAbstract {
 
     private static final Pattern PLACEHOLDER = Pattern.compile("%[^%\\s]+%");
+    private static final Pattern URL_SCHEME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*://.*");
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacySection();
 
     private boolean errorLogged;
@@ -161,7 +167,11 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
 
     private static Component process(Component component, Player player) {
         if (component == null) return null;
+        Component withEvents = processEvents(component, player);
+        return processText(withEvents, player);
+    }
 
+    private static Component processText(Component component, Player player) {
         String legacy = LEGACY.serialize(component);
         if (!PlaceholderUtils.containsPlaceholder(legacy)) return component;
 
@@ -182,5 +192,46 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
         String parsed = PlaceholderUtils.apply(player, legacy);
         if (parsed == legacy) return component;
         return LEGACY.deserialize(parsed);
+    }
+
+    private static Component processEvents(Component component, Player player) {
+        Component result = component;
+
+        ClickEvent click = component.clickEvent();
+        if (click != null) {
+            String value = click.value();
+            String parsed = PlaceholderUtils.apply(player, value);
+            if (parsed != value) {
+                String clean = ChatColor.stripColor(parsed).trim();
+                if (click.action() == ClickEvent.Action.OPEN_URL && !URL_SCHEME.matcher(clean).matches()) {
+                    clean = "https://" + clean;
+                }
+                result = result.clickEvent(ClickEvent.clickEvent(click.action(), clean));
+            }
+        }
+
+        HoverEvent<?> hover = component.hoverEvent();
+        if (hover != null && hover.action() == HoverEvent.Action.SHOW_TEXT) {
+            Component text = (Component) hover.value();
+            Component parsed = process(text, player);
+            if (parsed != text) {
+                result = result.hoverEvent(HoverEvent.showText(parsed));
+            }
+        }
+
+        List<Component> children = component.children();
+        List<Component> updated = null;
+        for (int i = 0; i < children.size(); i++) {
+            Component child = children.get(i);
+            Component parsed = processEvents(child, player);
+            if (parsed != child) {
+                if (updated == null) updated = new ArrayList<>(children);
+                updated.set(i, parsed);
+            }
+        }
+        if (updated != null) {
+            result = result.children(updated);
+        }
+        return result;
     }
 }
