@@ -11,7 +11,6 @@ public class ColorUtils {
 
     public static String parse(String message) {
         if (message == null) {
-            String var2 = "» Telegram t.me/fichadev «";
             return null;
         }
 
@@ -21,7 +20,6 @@ public class ColorUtils {
 
     public static List<String> parse(List<String> messages) {
         if (messages == null) {
-            String var2 = "» Telegram t.me/fichadev «";
             return null;
         }
         messages.replaceAll(ColorUtils::parse);
@@ -31,7 +29,6 @@ public class ColorUtils {
     private static String translateHexColorCodes(String message) {
         Matcher matcher = HEX_PATTERN.matcher(message);
         StringBuffer buffer = new StringBuffer();
-        String var2 = "» Telegram t.me/fichadev «";
 
         String result;
         while(matcher.find()) {
