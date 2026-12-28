@@ -60,6 +60,8 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
     @Override
     public void onPacketSend(PacketSendEvent event) {
         PacketTypeCommon type = event.getPacketType();
+        PacketWrapper<?> previousWrapper = event.getLastUsedWrapper();
+        boolean reEncode = false;
         try {
             Object rawPlayer = event.getPlayer();
             Player player = rawPlayer instanceof Player ? (Player) rawPlayer : null;
@@ -68,25 +70,28 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
                 WrapperPlayServerChatMessage wrapper = new WrapperPlayServerChatMessage(event);
                 Component msg = wrapper.getMessage().getChatContent();
                 Component replaced = process(msg, player);
-                if (replaced != msg) {
+                if (replaced != msg && isSerializable(replaced, wrapper)) {
                     wrapper.getMessage().setChatContent(replaced);
                     event.markForReEncode(true);
+                    reEncode = true;
                 }
             } else if (type == PacketType.Play.Server.SYSTEM_CHAT_MESSAGE) {
                 WrapperPlayServerSystemChatMessage wrapper = new WrapperPlayServerSystemChatMessage(event);
                 Component msg = wrapper.getMessage();
                 Component replaced = process(msg, player);
-                if (replaced != msg) {
+                if (replaced != msg && isSerializable(replaced, wrapper)) {
                     wrapper.setMessage(replaced);
                     event.markForReEncode(true);
+                    reEncode = true;
                 }
             } else if (type == PacketType.Play.Server.DISGUISED_CHAT) {
                 WrapperPlayServerDisguisedChat wrapper = new WrapperPlayServerDisguisedChat(event);
                 Component msg = wrapper.getMessage();
                 Component replaced = process(msg, player);
-                if (replaced != msg) {
+                if (replaced != msg && isSerializable(replaced, wrapper)) {
                     wrapper.setMessage(replaced);
                     event.markForReEncode(true);
+                    reEncode = true;
                 }
             } else if (type == PacketType.Play.Server.DISCONNECT) {
                 WrapperPlayServerDisconnect wrapper = new WrapperPlayServerDisconnect(event);
@@ -95,6 +100,7 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
                 if (replaced != msg) {
                     wrapper.setReason(replaced);
                     event.markForReEncode(true);
+                    reEncode = true;
                 }
             } else if (type == PacketType.Login.Server.DISCONNECT) {
                 WrapperLoginServerDisconnect wrapper = new WrapperLoginServerDisconnect(event);
@@ -103,6 +109,7 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
                 if (replaced != msg) {
                     wrapper.setReason(replaced);
                     event.markForReEncode(true);
+                    reEncode = true;
                 }
             } else if (type == PacketType.Configuration.Server.DISCONNECT) {
                 WrapperConfigServerDisconnect wrapper = new WrapperConfigServerDisconnect(event);
@@ -111,6 +118,7 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
                 if (replaced != msg) {
                     wrapper.setReason(replaced);
                     event.markForReEncode(true);
+                    reEncode = true;
                 }
             } else if (type == PacketType.Play.Server.SET_TITLE_TEXT) {
                 WrapperPlayServerSetTitleText wrapper = new WrapperPlayServerSetTitleText(event);
@@ -119,6 +127,7 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
                 if (replaced != msg) {
                     wrapper.setTitle(replaced);
                     event.markForReEncode(true);
+                    reEncode = true;
                 }
             } else if (type == PacketType.Play.Server.SET_TITLE_SUBTITLE) {
                 WrapperPlayServerSetTitleSubtitle wrapper = new WrapperPlayServerSetTitleSubtitle(event);
@@ -127,6 +136,7 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
                 if (replaced != msg) {
                     wrapper.setSubtitle(replaced);
                     event.markForReEncode(true);
+                    reEncode = true;
                 }
             } else if (type == PacketType.Play.Server.ACTION_BAR) {
                 WrapperPlayServerActionBar wrapper = new WrapperPlayServerActionBar(event);
@@ -135,6 +145,7 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
                 if (replaced != msg) {
                     wrapper.setActionBarText(replaced);
                     event.markForReEncode(true);
+                    reEncode = true;
                 }
             } else if (type == PacketType.Play.Server.SET_SLOT) {
                 WrapperPlayServerSetSlot wrapper = new WrapperPlayServerSetSlot(event);
@@ -142,6 +153,7 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
                 if (processItem(item, player, wrapper)) {
                     wrapper.setItem(item);
                     event.markForReEncode(true);
+                    reEncode = true;
                 }
             } else if (type == PacketType.Play.Server.WINDOW_ITEMS) {
                 WrapperPlayServerWindowItems wrapper = new WrapperPlayServerWindowItems(event);
@@ -158,6 +170,7 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
                 if (changed) {
                     wrapper.setItems(items);
                     event.markForReEncode(true);
+                    reEncode = true;
                 }
             } else if (type == PacketType.Play.Server.TITLE) {
                 WrapperPlayServerTitle wrapper = new WrapperPlayServerTitle(event);
@@ -186,9 +199,11 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
 
                 if (changed) {
                     event.markForReEncode(true);
+                    reEncode = true;
                 }
             }
         } catch (Throwable t) {
+            reEncode = false;
             if (!errorLogged) {
                 errorLogged = true;
                 FichaCustomPlaceholder plugin = FichaCustomPlaceholder.getInstance();
@@ -196,6 +211,19 @@ public class OutgoingPacketListener extends PacketListenerAbstract {
                     plugin.getLogger().log(Level.WARNING, "Failed to parse placeholders in packet " + type, t);
                 }
             }
+        } finally {
+            if (!reEncode) {
+                event.setLastUsedWrapper(previousWrapper);
+            }
+        }
+    }
+
+    private static boolean isSerializable(Component component, PacketWrapper<?> wrapper) {
+        try {
+            AdventureSerializer.serializer(wrapper).asJson(component);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
         }
     }
 
